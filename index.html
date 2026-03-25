@@ -1,0 +1,515 @@
+import React, { useState } from 'react';
+import { 
+  Brain, Leaf, Factory, Droplet, Zap, AlertTriangle, 
+  BarChart3, Globe, ShieldCheck, Database, Layers, 
+  ChevronRight, Activity, Search, Target, Cpu, LineChart,
+  Info, BookOpen, HelpCircle, ChevronDown, ChevronUp, Lightbulb
+} from 'lucide-react';
+
+// --- DATA SIMULATION ---
+
+const chains = [
+  { 
+    id: 'agro', name: 'Agroindústria & Alimentos', icon: Leaf, color: 'bg-emerald-100 text-emerald-800', border: 'border-emerald-200', weight: '30%', 
+    insight: 'Forte peso atual, exposta a risco hídrico.',
+    strategic: 'O salto de valor agregado não virá apenas de processar mais volume, mas da transição para ingredientes funcionais, plant-based e rastreabilidade total de escopo 3 (emissões da cadeia de valor).'
+  },
+  { 
+    id: 'bio', name: 'Bioenergia', icon: Zap, color: 'bg-amber-100 text-amber-800', border: 'border-amber-200', weight: '25%', 
+    insight: 'Transição ecológica, etanol de 2ª geração.',
+    strategic: 'A grande oportunidade é transformar as usinas atuais em "Biorrefinarias Territoriais", aproveitando o CO2 biogênico e os resíduos para produzir Combustível Sustentável de Aviação (SAF) e bioplásticos.'
+  },
+  { 
+    id: 'farma', name: 'Farma & Farmoquímico', icon: Activity, color: 'bg-blue-100 text-blue-800', border: 'border-blue-200', weight: '20%', 
+    insight: 'Polo de Anápolis, alta dependência de APIs importados.',
+    strategic: 'A resiliência depende da atração de plantas de química fina e biotecnologia para produzir IFAs (Ingredientes Farmacêuticos Ativos) localmente, mitigando choques logísticos da Ásia.'
+  },
+  { 
+    id: 'min', name: 'Mineração & Fertilizantes', icon: Globe, color: 'bg-stone-100 text-stone-800', border: 'border-stone-200', weight: '15%', 
+    insight: 'Polo de Catalão, risco geopolítico e logístico.',
+    strategic: 'Foco na transição para minerais críticos (necessários para baterias e transição energética) e consolidação da rota de agrominerais (remineralizadores de solo) para reduzir a dependência de fertilizantes importados.'
+  },
+  { 
+    id: 'maq', name: 'Máquinas & Equipamentos', icon: Factory, color: 'bg-slate-100 text-slate-800', border: 'border-slate-200', weight: '10%', 
+    insight: 'Encadeamento neoindustrial, automação do agro.',
+    strategic: 'A tendência é a "servitização": indústrias deixarão de vender apenas a máquina para vender o serviço (dados, precisão, horas operacionais) acoplado a IA e IoT.'
+  },
+];
+
+const risks = [
+  { name: 'Escassez Hídrica', prob: 85, impact: 90, type: 'Climático' },
+  { name: 'Gargalo Logístico', prob: 70, impact: 75, type: 'Infraestrutura' },
+  { name: 'Dependência de APIs', prob: 80, impact: 85, type: 'Geopolítico' },
+  { name: 'Custo de Energia', prob: 60, impact: 70, type: 'Econômico' },
+  { name: 'Regulação ESG Extrema', prob: 50, impact: 80, type: 'Regulatório' },
+  { name: 'Volatilidade de Fertilizantes', prob: 75, impact: 85, type: 'Geopolítico' },
+];
+
+const aiLayers = [
+  { title: '1. Coleta', desc: 'Sinais, patentes, clima, comércio exterior', icon: Database, example: 'Robôs varrem diários oficiais, WIPO (patentes) e relatórios climáticos 24/7.' },
+  { title: '2. Semântica', desc: 'Classificação por risco, cadeia e impacto', icon: Search, example: 'A IA lê uma notícia sobre seca na Ásia e "tagueia" automaticamente a cadeia Farmoquímica.' },
+  { title: '3. Preditiva', desc: 'Machine Learning para simular rupturas', icon: LineChart, example: 'Algoritmos projetam quando o estoque de um insumo crítico vai acabar baseados em navios retidos.' },
+  { title: '4. Decisão', desc: 'Copilotos para respostas estratégicas', icon: Cpu, example: 'Um chat onde o gestor pergunta: "Qual setor sofre mais se o porto de Santos parar por 5 dias?"' },
+  { title: '5. Visual', desc: 'Dashboards, heatmaps e radares', icon: BarChart3, example: 'Geração de semáforos automáticos (Vermelho, Amarelo, Verde) nos painéis dos executivos.' },
+];
+
+const cerradoTimeline = [
+  { year: '2026-2030', phase: 'Curto Prazo', focus: 'Aproveitamento e Resíduos', items: ['Baru para ingredientes plant-based', 'Macaúba para biodiesel', 'Biochar de coprodutos do agro'] },
+  { year: '2030-2035', phase: 'Médio Prazo', focus: 'Plataformas Bioindustriais', items: ['Rotas oleoquímicas nativas', 'Bioinsumos adaptados', 'Ingredientes nutracêuticos'] },
+  { year: '2035-2040', phase: 'Longo Prazo', focus: 'Ruptura e Regeneração', items: ['Biorrefinarias territoriais', 'Materiais avançados bio-based', 'Indústria regenerativa total'] },
+];
+
+const mappingLevels = [
+  { title: 'Base de Insumos', detail: 'Identificação de terra, água, energia, biomassa e princípios ativos primários. Sem insumo, não há cadeia.' },
+  { title: 'Fornecedores Críticos', detail: 'Mapeamento de Tier 1 e Tier 2 (locais e internacionais). Identifica concentração de fornecimento em poucas empresas ou países.' },
+  { title: 'Transformação', detail: 'Análise do parque industrial instalado: ociosidade, gargalos tecnológicos e necessidades de modernização (Indústria 4.0).' },
+  { title: 'Infra Habilitadora', detail: 'Verificação dos "trilhos" que fazem a cadeia andar: estradas, armazenagem, linhas de transmissão e licenciamento ágil.' },
+  { title: 'Escoamento & Mercado', detail: 'Mapeamento da dependência de poucos compradores (monopsônio) e rotas de exportação (ex: vulnerabilidade de portos específicos).' },
+  { title: 'Circularidade', detail: 'Onde o resíduo de um processo vira matéria-prima de outro. Reduz dependência externa e custo.' }
+];
+
+const indicatorBlocks = [
+  { title: 'A. Indústria', desc: 'VTI, Produtividade, Emprego formal (IBGE/CAGED)', why: 'Mede o "tamanho do motor". Sem saber o VTI (Valor da Transformação), não sabemos se o estado está agregando valor ou só moendo commodity.' },
+  { title: 'B. Comércio', desc: 'Dependência externa, saldo por cadeia (Comex Stat)', why: 'Revela a "sangria". Mostra exatamente quais insumos críticos estamos importando e de onde, base para políticas de substituição.' },
+  { title: 'C. Insumos', desc: 'Grau de substituição, volatilidade de preço', why: 'Se um insumo não tem substituto e o preço oscila muito, a cadeia inteira está sob risco sistêmico.' },
+  { title: 'D. Clima/Água', desc: 'Disponibilidade hídrica, severidade de seca (MapBiomas)', why: 'A agroindústria e a bioenergia param sem água. Antecipar a seca via dados é garantir a sobrevivência operacional.' },
+  { title: 'E. Infraestrutura', desc: 'Estabilidade energética, custo logístico (ANEEL)', why: 'Indústrias de transição ecológica exigem energia limpa, barata e estável. Gargalos aqui afugentam investimentos.' },
+  { title: 'F. Inovação', desc: 'Depósitos de patentes, TRL de rotas (INPI/WIPO)', why: 'Patentes são os "sinais vitais" do futuro. Onde há depósito de patente hoje, haverá fábrica amanhã.' },
+  { title: 'G. Sinais Fracos', desc: 'Frequência de termos emergentes (IA text mining)', why: 'Detectar uma nova tecnologia ou regulação 2 anos antes dos concorrentes é a definição de vantagem competitiva.' },
+  { title: 'H. Bioeconomia', desc: 'Biomassa residual, patentes de nativas (Embrapa)', why: 'Mapeia a riqueza invisível. Transforma o que antes era visto como "mato" ou "lixo" em ingrediente de alto valor agregado.' },
+];
+
+// --- COMPONENTS ---
+
+const InfoBox = ({ title, children }) => (
+  <div className="bg-blue-50 border-l-4 border-blue-600 p-4 rounded-r-xl mb-6 flex gap-3 text-blue-900 shadow-sm">
+    <Info className="shrink-0 mt-0.5 text-blue-600" size={20} />
+    <div>
+      {title && <h4 className="font-bold text-sm mb-1">{title}</h4>}
+      <div className="text-sm text-blue-800 leading-relaxed">{children}</div>
+    </div>
+  </div>
+);
+
+const Card = ({ children, className = '' }) => (
+  <div className={`bg-white border border-slate-200 rounded-2xl shadow-sm p-6 ${className}`}>
+    {children}
+  </div>
+);
+
+const ChainCard = ({ chain }) => {
+  const [isExpanded, setIsExpanded] = useState(false);
+  const Icon = chain.icon;
+  
+  return (
+    <Card className="group hover:border-slate-400 transition-colors flex flex-col h-full">
+      <div className="flex items-start justify-between mb-4">
+        <div className={`p-3 rounded-xl ${chain.color}`}>
+          <Icon size={24} />
+        </div>
+        <span className="text-xs font-bold text-slate-700 bg-slate-200 px-2 py-1 rounded-lg">Peso: {chain.weight}</span>
+      </div>
+      <h3 className="text-lg font-bold mb-2 text-slate-900">{chain.name}</h3>
+      <p className="text-sm text-slate-600 mb-4 flex-grow">{chain.insight}</p>
+      
+      <div className="mt-auto pt-4 border-t border-slate-100">
+        <button 
+          onClick={() => setIsExpanded(!isExpanded)}
+          className="flex items-center gap-2 text-sm font-bold text-blue-600 hover:text-blue-800 transition-colors w-full"
+        >
+          <Lightbulb size={16} /> 
+          Insight Estratégico
+          {isExpanded ? <ChevronUp size={16} className="ml-auto" /> : <ChevronDown size={16} className="ml-auto" />}
+        </button>
+        
+        {isExpanded && (
+          <div className="mt-3 p-3 bg-blue-50 text-blue-900 text-sm rounded-lg border border-blue-100 animate-in fade-in slide-in-from-top-2">
+            {chain.strategic}
+          </div>
+        )}
+      </div>
+    </Card>
+  );
+};
+
+const RiskQuadrant = () => {
+  return (
+    <div className="relative w-full aspect-square md:aspect-video bg-slate-50 border border-slate-200 rounded-xl overflow-hidden mt-6">
+      {/* Grid Lines */}
+      <div className="absolute inset-0 grid grid-cols-2 grid-rows-2">
+        <div className="border-r border-b border-slate-200 flex items-end justify-end p-2 text-xs text-slate-600 font-medium">Monitorar</div>
+        <div className="border-b border-slate-200 flex items-end justify-start p-2 text-xs font-bold text-amber-700">Atenção (Alta Probabilidade)</div>
+        <div className="border-r border-slate-200 flex items-start justify-end p-2 text-xs font-bold text-amber-700">Atenção (Alto Impacto)</div>
+        <div className="flex items-start justify-start p-2 text-xs font-bold text-red-700 bg-red-100/50">Crítico (Resposta Imediata)</div>
+      </div>
+      
+      {/* Axis Labels */}
+      <div className="absolute left-2 top-1/2 -translate-y-1/2 -rotate-90 text-xs font-bold text-slate-700 tracking-widest">IMPACTO</div>
+      <div className="absolute bottom-2 left-1/2 -translate-x-1/2 text-xs font-bold text-slate-700 tracking-widest">PROBABILIDADE</div>
+
+      {/* Data Points */}
+      {risks.map((risk, i) => (
+        <div 
+          key={i}
+          className="absolute w-4 h-4 rounded-full bg-slate-900 border-2 border-white shadow-md cursor-pointer group transition-transform hover:scale-150"
+          style={{ left: `${risk.prob}%`, bottom: `${risk.impact}%`, transform: 'translate(-50%, 50%)' }}
+        >
+          <div className="absolute bottom-full left-1/2 -translate-x-1/2 mb-2 w-max bg-slate-900 text-white text-xs py-1 px-2 rounded opacity-0 group-hover:opacity-100 transition-opacity z-10 pointer-events-none">
+            <span className="font-bold">{risk.name}</span><br/>
+            Prob: {risk.prob}% | Imp: {risk.impact}%
+          </div>
+        </div>
+      ))}
+    </div>
+  );
+};
+
+export default function App() {
+  const [activeTab, setActiveTab] = useState('metodologia');
+  const [activeMappingLevel, setActiveMappingLevel] = useState(0);
+
+  const navItems = [
+    { id: 'metodologia', label: 'Arquitetura & Cadeias' },
+    { id: 'riscos', label: 'IA & Gestão de Risco' },
+    { id: 'cerrado', label: 'Bioma Cerrado & Futuros' },
+    { id: 'academico', label: 'Defesa Acadêmica' },
+  ];
+
+  return (
+    <div className="min-h-screen bg-slate-100 text-slate-900 font-sans p-4 md:p-8">
+      {/* HEADER */}
+      <header className="max-w-6xl mx-auto mb-8">
+        <div className="flex flex-col md:flex-row justify-between items-start md:items-end gap-4">
+          <div>
+            <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-slate-900 text-white text-xs font-bold uppercase tracking-wider mb-4">
+              <Target size={14} /> Metodologia Aplicada
+            </div>
+            <h1 className="text-4xl md:text-5xl font-extrabold tracking-tight text-slate-900 mb-2">
+              SIG-Futuro Goiás
+            </h1>
+            <p className="text-lg text-slate-600 max-w-2xl leading-relaxed mb-4">
+              Sistema Inteligente de Foresight para Cadeias Industriais. Unindo inteligência artificial, modelagem de cadeias e design de futuros para antecipar rupturas e promover resiliência.
+            </p>
+            <div className="bg-white/60 border border-slate-200 rounded-lg p-3 inline-flex items-center gap-2 text-sm text-slate-700 max-w-2xl shadow-sm">
+              <BookOpen size={18} className="text-blue-600 shrink-0" />
+              <span><strong>Guia Interativo:</strong> Navegue pelas abas abaixo e clique nos botões de <span className="font-bold text-blue-600">Insight</span> ou passe o mouse sobre os blocos para descobrir explicações estratégicas ocultas.</span>
+            </div>
+          </div>
+          <div className="bg-white px-6 py-4 rounded-xl border border-slate-200 shadow-sm text-right flex-shrink-0">
+            <p className="text-sm text-slate-500 font-medium uppercase tracking-widest mb-1">Motor Lógico</p>
+            <p className="text-lg font-bold text-slate-900">Foresight + IA + Risco</p>
+          </div>
+        </div>
+      </header>
+
+      {/* NAVIGATION */}
+      <nav className="max-w-6xl mx-auto mb-8 flex overflow-x-auto hide-scrollbar gap-2 bg-white p-2 rounded-2xl border border-slate-200 shadow-sm">
+        {navItems.map(item => (
+          <button
+            key={item.id}
+            onClick={() => setActiveTab(item.id)}
+            className={`px-6 py-3 rounded-xl text-sm font-bold whitespace-nowrap transition-all ${
+              activeTab === item.id 
+                ? 'bg-slate-900 text-white shadow-md' 
+                : 'text-slate-600 hover:bg-slate-100 hover:text-slate-900'
+            }`}
+          >
+            {item.label}
+          </button>
+        ))}
+      </nav>
+
+      {/* CONTENT AREA */}
+      <main className="max-w-6xl mx-auto">
+        
+        {/* TAB 1: METODOLOGIA E CADEIAS */}
+        {activeTab === 'metodologia' && (
+          <div className="space-y-8 animate-in fade-in slide-in-from-bottom-4 duration-500">
+            
+            <InfoBox title="O que são Segmentos Portadores de Futuro?">
+              Em vez de tentar investir e apoiar "todos os setores" de forma genérica, a metodologia aplica um filtro rigoroso para focar naqueles que têm o maior potencial de puxar a economia do estado para cima até 2035. São setores que já possuem relevância hoje e que estão alinhados com as tendências globais de inovação.
+            </InfoBox>
+
+            <div className="grid grid-cols-1 lg:grid-cols-3 gap-8">
+              <div className="lg:col-span-2 space-y-6">
+                <h2 className="text-2xl font-bold border-b-2 border-slate-900 pb-2 inline-block">Módulo 1: Segmentos Portadores de Futuro</h2>
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                  {chains.map((chain, idx) => (
+                    <ChainCard key={idx} chain={chain} />
+                  ))}
+                </div>
+              </div>
+              
+              <div className="space-y-6">
+                <h2 className="text-2xl font-bold border-b-2 border-slate-900 pb-2 inline-block">Critérios de Priorização</h2>
+                <Card className="bg-white border-slate-200">
+                  <ul className="space-y-4 text-slate-900 font-medium">
+                    <li className="flex items-center gap-3"><ShieldCheck size={18} className="text-emerald-500"/> <span>Relevância econômica atual</span></li>
+                    <li className="flex items-center gap-3"><ShieldCheck size={18} className="text-emerald-500"/> <span>Potencial de crescimento (2035)</span></li>
+                    <li className="flex items-center gap-3"><ShieldCheck size={18} className="text-emerald-500"/> <span>Intensidade tecnológica</span></li>
+                    <li className="flex items-center gap-3"><ShieldCheck size={18} className="text-emerald-500"/> <span>Capacidade de adensamento</span></li>
+                    <li className="flex items-center gap-3"><ShieldCheck size={18} className="text-emerald-500"/> <span>Exposição a riscos externos</span></li>
+                  </ul>
+                </Card>
+                <div className="text-xs text-slate-700 italic flex gap-1 items-start mt-2">
+                  <HelpCircle size={14} className="shrink-0 mt-0.5 text-slate-600" />
+                  Nota: Esta escolha é baseada em dados reais. A indústria goiana possui vantagens competitivas latentes nestes quesitos.
+                </div>
+              </div>
+            </div>
+
+            <Card className="bg-white">
+              <div className="mb-8">
+                <h2 className="text-2xl font-bold mb-2">Módulo 2: Mapeamento em 6 Níveis (Deep Mapping)</h2>
+                <p className="text-slate-600 text-sm">
+                  Na indústria moderna, olhar apenas para a fábrica não é suficiente. É preciso mapear toda a teia produtiva: desde a raiz da matéria-prima (nível 1) até o descarte e reciclagem (nível 6). <strong className="text-slate-900">Clique nos níveis abaixo para entender os detalhes.</strong>
+                </p>
+              </div>
+              
+              <div className="flex flex-col md:flex-row gap-4 items-stretch justify-between relative mb-8">
+                {mappingLevels.map((level, idx) => (
+                  <div key={idx} className="flex-1 flex flex-col items-center relative group cursor-pointer" onClick={() => setActiveMappingLevel(idx)}>
+                    <div className={`w-12 h-12 rounded-full flex items-center justify-center font-bold mb-3 z-10 border-4 transition-all duration-300 ${
+                      activeMappingLevel === idx 
+                        ? 'bg-blue-600 text-white border-blue-200 shadow-md scale-110' 
+                        : 'bg-slate-100 text-slate-600 border-white hover:bg-slate-200'
+                    }`}>
+                      {idx + 1}
+                    </div>
+                    <div className="text-center">
+                      <p className={`text-sm font-bold transition-colors ${activeMappingLevel === idx ? 'text-blue-700' : 'text-slate-500'}`}>
+                        {level.title}
+                      </p>
+                    </div>
+                    {idx < 5 && <div className="hidden md:block absolute top-6 left-[60%] w-[80%] h-0.5 bg-slate-200 -z-0"></div>}
+                  </div>
+                ))}
+              </div>
+
+              {/* Exibição Dinâmica do Nível Selecionado */}
+              <div className="bg-slate-50 border border-slate-200 p-6 rounded-xl animate-in slide-in-from-bottom-2 flex gap-4 items-start">
+                <Search className="text-blue-500 shrink-0 mt-1" size={24} />
+                <div>
+                  <h4 className="font-bold text-slate-900 mb-2">O que investigamos neste nível?</h4>
+                  <p className="text-slate-700 leading-relaxed">{mappingLevels[activeMappingLevel].detail}</p>
+                </div>
+              </div>
+            </Card>
+          </div>
+        )}
+
+        {/* TAB 2: RISCOS E IA */}
+        {activeTab === 'riscos' && (
+          <div className="space-y-8 animate-in fade-in slide-in-from-bottom-4 duration-500">
+            
+            <InfoBox title="Por que usar Inteligência Artificial neste processo?">
+              A IA não toma a decisão pelo gestor, ela atua como um "radar ampliado". Ela é capaz de varrer milhares de notícias, patentes, leis e relatórios em tempo real, alertando o estado sobre rupturas (ex: escassez de um insumo na Ásia ou um evento climático severo) muito antes do impacto chegar às indústrias de Goiás.
+            </InfoBox>
+
+            <div className="grid grid-cols-1 lg:grid-cols-2 gap-8">
+              
+              <Card>
+                <div className="flex justify-between items-center mb-4">
+                  <h2 className="text-2xl font-bold">Radar de Risco Externo</h2>
+                  <span className="flex h-3 w-3 relative">
+                    <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-red-400 opacity-75"></span>
+                    <span className="relative inline-flex rounded-full h-3 w-3 bg-red-500"></span>
+                  </span>
+                </div>
+                <div className="text-xs text-slate-800 bg-slate-100 p-3 rounded-lg flex gap-2 items-start mb-4 border border-slate-200">
+                  <HelpCircle size={16} className="text-slate-600 shrink-0 mt-0.5" />
+                  <span><strong>Como ler o gráfico:</strong> Riscos posicionados no canto inferior esquerdo são monitorados passivamente. Já os riscos no canto superior direito possuem alta probabilidade e impacto devastador, exigindo planos de contingência imediatos. <em>Passe o mouse sobre os pontos para explorar.</em></span>
+                </div>
+                <RiskQuadrant />
+              </Card>
+
+              <div className="space-y-6">
+                <h2 className="text-2xl font-bold border-b-2 border-slate-900 pb-2 inline-block">Camada de IA Operacional</h2>
+                <div className="space-y-3">
+                  {aiLayers.map((layer, idx) => {
+                    const Icon = layer.icon;
+                    return (
+                      <div key={idx} className="group relative flex items-center gap-4 p-4 rounded-xl border border-slate-100 bg-slate-50 hover:bg-white hover:border-slate-300 hover:shadow-sm transition-all overflow-hidden">
+                        <div className="p-3 rounded-lg bg-blue-100 text-blue-800 shrink-0">
+                          <Icon size={20} />
+                        </div>
+                        <div className="flex-grow">
+                          <h4 className="font-bold text-slate-900 flex items-center gap-2">
+                            {layer.title}
+                            <span className="text-[10px] bg-slate-200 text-slate-600 px-2 py-0.5 rounded-full opacity-0 group-hover:opacity-100 transition-opacity">Ver exemplo</span>
+                          </h4>
+                          <p className="text-sm text-slate-600 transition-all duration-300 group-hover:hidden">{layer.desc}</p>
+                          <p className="text-sm text-blue-700 font-medium hidden group-hover:block animate-in fade-in slide-in-from-right-4">
+                            <strong>Na prática:</strong> {layer.example}
+                          </p>
+                        </div>
+                      </div>
+                    );
+                  })}
+                </div>
+              </div>
+            </div>
+
+            <div className="mt-12 mb-6">
+              <h2 className="text-2xl font-bold mb-2">Motor Prospectivo: 4 Cenários (até 2035)</h2>
+              <p className="text-slate-600 text-sm max-w-3xl">
+                O objetivo do Foresight Estratégico não é "adivinhar" o que vai acontecer, mas sim construir narrativas de futuros possíveis. Ao testar nossas cadeias industriais contra esses quatro cenários abaixo, descobrimos se as estratégias atuais são resilientes o suficiente para sobreviver a choques ou crises.
+              </p>
+            </div>
+            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+              {[
+                { title: '1. Expansão Competitiva', desc: 'Adensamento, menor dependência, alto V.A.', color: 'border-emerald-500' },
+                { title: '2. Crescimento c/ Gargalos', desc: 'Avanço travado por infra, água e insumos.', color: 'border-amber-500' },
+                { title: '3. Choque Externo', desc: 'Crise climática/geopolítica desorganiza cadeias.', color: 'border-red-500' },
+                { title: '4. Salto Transformacional', desc: 'Inovação radical, bioma Cerrado como base bioindustrial.', color: 'border-blue-500' },
+              ].map((cenario, idx) => (
+                <div key={idx} className={`bg-white p-6 rounded-2xl border-t-4 shadow-sm hover:-translate-y-1 transition-transform cursor-default ${cenario.color}`}>
+                  <h4 className="font-bold text-lg mb-2">{cenario.title}</h4>
+                  <p className="text-sm text-slate-600">{cenario.desc}</p>
+                </div>
+              ))}
+            </div>
+          </div>
+        )}
+
+        {/* TAB 3: CERRADO & FUTUROS */}
+        {activeTab === 'cerrado' && (
+          <div className="space-y-8 animate-in fade-in slide-in-from-bottom-4 duration-500">
+            
+            <InfoBox title="A Grande Virada de Paradigma">
+              Historicamente, na formulação de políticas industriais, o bioma Cerrado foi tratado quase exclusivamente como uma "restrição ambiental" — algo que impõe limites e necessita regulação. A metodologia inverte essa lógica: o Cerrado é reposicionado como a maior vantagem competitiva do estado para a nova Bioeconomia.
+            </InfoBox>
+
+            <div className="bg-emerald-900 text-white rounded-3xl p-8 md:p-12 relative overflow-hidden">
+              <Leaf className="absolute -right-10 -bottom-10 text-emerald-800 opacity-50" size={300} />
+              <div className="relative z-10 max-w-2xl">
+                <h2 className="text-3xl md:text-4xl font-bold mb-4">O Cerrado como Ativo Estratégico</h2>
+                <p className="text-emerald-100 text-lg mb-8 leading-relaxed">
+                  Transição de restrição ecológica para plataforma de resiliência. Mapeamento de alternativas de insumos, biomateriais e rotas bioindustriais para reduzir dependência externa.
+                </p>
+                
+                <div className="space-y-6">
+                  {cerradoTimeline.map((item, idx) => (
+                    <div key={idx} className="flex gap-4 group">
+                      <div className="flex flex-col items-center">
+                        <div className="w-4 h-4 rounded-full bg-emerald-400 shadow-[0_0_15px_rgba(52,211,153,0.5)] transition-transform group-hover:scale-150"></div>
+                        {idx < 2 && <div className="w-0.5 h-full bg-emerald-800 my-2"></div>}
+                      </div>
+                      <div className="pb-6">
+                        <div className="flex items-baseline gap-3 mb-1">
+                          <h4 className="text-xl font-bold text-emerald-300">{item.year}</h4>
+                          <span className="text-sm font-medium tracking-wider text-emerald-200 uppercase">{item.phase}</span>
+                        </div>
+                        <h5 className="text-white font-bold mb-2">{item.focus}</h5>
+                        <p className="text-emerald-200 text-xs mb-3 italic">Marco esperado para a maturação tecnológica das seguintes rotas:</p>
+                        <ul className="space-y-1">
+                          {item.items.map((bullet, i) => (
+                            <li key={i} className="text-sm text-emerald-100 flex items-center gap-2">
+                              <ChevronRight size={14} className="text-emerald-500"/> {bullet}
+                            </li>
+                          ))}
+                        </ul>
+                      </div>
+                    </div>
+                  ))}
+                </div>
+              </div>
+            </div>
+
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-8">
+              <Card>
+                <h3 className="text-xl font-bold mb-4 flex items-center gap-2"><Activity className="text-slate-400"/> Sinais Fracos Rastreáveis</h3>
+                <ul className="space-y-3">
+                  <li className="p-3 bg-slate-50 rounded-lg text-sm font-medium border border-slate-200 text-slate-800 hover:bg-slate-100 transition-colors">Depósitos de patentes em bioinsumos e óleos do Cerrado (INPI/WIPO)</li>
+                  <li className="p-3 bg-slate-50 rounded-lg text-sm font-medium border border-slate-200 text-slate-800 hover:bg-slate-100 transition-colors">Editais para carbono, SAF (Bioquerosene) e química verde</li>
+                  <li className="p-3 bg-slate-50 rounded-lg text-sm font-medium border border-slate-200 text-slate-800 hover:bg-slate-100 transition-colors">Movimentos corporativos substituindo insumos fósseis por biomassa</li>
+                </ul>
+              </Card>
+              <Card>
+                <h3 className="text-xl font-bold mb-4 flex items-center gap-2"><ShieldCheck className="text-slate-400"/> Respostas a Riscos</h3>
+                <div className="space-y-4">
+                  <div className="p-3 hover:bg-slate-50 rounded-lg transition-colors">
+                    <span className="text-xs font-bold text-red-700 uppercase tracking-wider flex items-center gap-1"><AlertTriangle size={12}/> Risco: Escassez Hídrica</span>
+                    <p className="text-sm text-slate-800 mt-1 font-medium">Solução: Bioinsumos e espécies nativas adaptadas, sistemas ILPF.</p>
+                  </div>
+                  <div className="w-full h-px bg-slate-200"></div>
+                  <div className="p-3 hover:bg-slate-50 rounded-lg transition-colors">
+                    <span className="text-xs font-bold text-amber-700 uppercase tracking-wider flex items-center gap-1"><AlertTriangle size={12}/> Risco: Dependência Externa (APIs/Ferts)</span>
+                    <p className="text-sm text-slate-800 mt-1 font-medium">Solução: Biorrefinarias territoriais e rotas oleoquímicas nativas.</p>
+                  </div>
+                </div>
+              </Card>
+            </div>
+          </div>
+        )}
+
+        {/* TAB 4: DEFESA ACADÊMICA */}
+        {activeTab === 'academico' && (
+          <div className="space-y-8 animate-in fade-in slide-in-from-bottom-4 duration-500">
+            
+            <InfoBox title="Tradução para o Rigor Científico">
+              Como transformar toda essa inteligência de mercado e modelagem ágil em uma pesquisa acadêmica validável por uma banca de Mestrado ou Doutorado? Esta aba demonstra a modelagem das hipóteses, a matemática por trás da priorização e as fontes oficiais de dados. Isso garante que a metodologia seja replicável e auditável cientificamente.
+            </InfoBox>
+
+            <div className="bg-slate-900 rounded-2xl p-8 text-white flex flex-col items-center text-center">
+              <p className="text-slate-300 font-bold uppercase tracking-widest text-xs mb-4">Fórmula Proposta: Índice de Priorização</p>
+              <div className="font-mono text-lg md:text-2xl font-bold text-blue-300 bg-slate-800/50 p-6 rounded-xl border border-slate-700 shadow-inner">
+                IPF = (RE × PF × EE × IT × AE) - (ER + FC)
+              </div>
+              <p className="mt-4 text-sm text-slate-300 max-w-2xl">
+                Onde: Relevância Econômica, Potencial Futuro, Efeito de Encadeamento, Intensidade Tecnológica, Alinhamento Estratégico, Exposição ao Risco e Fragilidade da Cadeia.
+              </p>
+            </div>
+
+            <div className="grid grid-cols-1 lg:grid-cols-2 gap-8">
+              <Card className="border-t-4 border-t-blue-600">
+                <h3 className="text-xl font-bold mb-4">Hipótese Central</h3>
+                <p className="text-slate-700 leading-relaxed text-sm">
+                  Uma arquitetura metodológica que combine horizon scanning, análise de cadeias, inteligência patentária, cenários prospectivos e analytics com IA consegue elevar a capacidade de antecipação estratégica de Goiás, produzindo decisões robustas sobre adensamento, substituição de insumos e mitigação de riscos baseada na bioeconomia do Cerrado.
+                </p>
+              </Card>
+
+              <Card className="border-t-4 border-t-emerald-600">
+                <h3 className="text-xl font-bold mb-4">Entregáveis da Pesquisa</h3>
+                <ul className="grid grid-cols-1 sm:grid-cols-2 gap-3 text-sm text-slate-700">
+                  <li className="flex items-start gap-2"><ChevronRight size={16} className="text-emerald-500 mt-0.5 shrink-0"/> Mapa dos Segmentos</li>
+                  <li className="flex items-start gap-2"><ChevronRight size={16} className="text-emerald-500 mt-0.5 shrink-0"/> Atlas das Cadeias</li>
+                  <li className="flex items-start gap-2"><ChevronRight size={16} className="text-emerald-500 mt-0.5 shrink-0"/> Matriz de Insumos Críticos</li>
+                  <li className="flex items-start gap-2"><ChevronRight size={16} className="text-emerald-500 mt-0.5 shrink-0"/> Radar de Riscos Externos</li>
+                  <li className="flex items-start gap-2"><ChevronRight size={16} className="text-emerald-500 mt-0.5 shrink-0"/> Cenários 2035</li>
+                  <li className="flex items-start gap-2"><ChevronRight size={16} className="text-emerald-500 mt-0.5 shrink-0"/> Portfólio do Cerrado</li>
+                </ul>
+              </Card>
+            </div>
+
+            <h2 className="text-2xl font-bold mt-8 mb-4">8 Blocos de Indicadores Monitorados</h2>
+            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+              {indicatorBlocks.map((bloco, idx) => (
+                <div key={idx} className="group relative p-4 bg-white border border-slate-200 rounded-xl hover:shadow-md transition-shadow overflow-hidden min-h-[140px] flex flex-col justify-center">
+                  
+                  {/* Face Frontal (Padrão) */}
+                  <div className="absolute inset-0 p-4 transition-all duration-300 group-hover:opacity-0 group-hover:-translate-y-4 z-10 bg-white flex flex-col justify-center">
+                    <h4 className="font-bold text-slate-900 mb-1">{bloco.title}</h4>
+                    <p className="text-xs text-slate-700">{bloco.desc}</p>
+                    <div className="absolute top-3 right-3">
+                       <Info size={16} className="text-blue-400" />
+                    </div>
+                  </div>
+
+                  {/* Face Traseira (Insights no Hover) */}
+                  <div className="absolute inset-0 p-4 bg-blue-900 text-white transition-all duration-300 opacity-0 translate-y-4 group-hover:opacity-100 group-hover:translate-y-0 z-20 flex flex-col justify-center">
+                    <span className="text-[10px] uppercase tracking-widest text-blue-300 font-bold mb-1 block">Por que medir?</span>
+                    <p className="text-xs leading-relaxed">{bloco.why}</p>
+                  </div>
+
+                </div>
+              ))}
+            </div>
+
+          </div>
+        )}
+      </main>
+
+    </div>
+  );
+}
